@@ -1,6 +1,7 @@
 using System.Collections;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class GameManager : MonoBehaviour
 {
@@ -20,6 +21,10 @@ public class GameManager : MonoBehaviour
     [SerializeField] private GameObject gameOverPanel;
     [SerializeField] private TMP_Text gameOverScore;
     [SerializeField] private TMP_Text gameOverBestScore;
+
+    [Header("Paused Section")]
+    [SerializeField] private GameObject pausePanel;
+    [SerializeField] private GameObject pausebutton;
 
     [Header("References")]
     [SerializeField] private PlayerController player;
@@ -59,6 +64,7 @@ public class GameManager : MonoBehaviour
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
+            return;
         }
         Instance = this;
         mainCamera = Camera.main;
@@ -66,24 +72,46 @@ public class GameManager : MonoBehaviour
     private void Start()
     {
         gameState = GameState.Home;
+
+        Time.timeScale = 1;
+
         logo.SetActive(true);
         playbutton.SetActive(true);
-
+        pausePanel.SetActive(false);
+        pausebutton.SetActive(false);
         gameReadyPanel.SetActive(false);
         gameOverPanel.SetActive(false);
         score.gameObject.SetActive(false);
     }
+    private void Update()
+    {
+        if(Keyboard.current.pKey.wasPressedThisFrame)
+        {
+            if(gameState == GameState.Playing)
+            {
+                PauseGame();
+            }
+            else if(gameState == GameState.Paused)
+            {
+                ResumeGame();
+            }
+        }
+
+    }
     public void PlayButtonPressed()
     {
         gameState = GameState.GetReady;
-        currentScore = 0;
+
+        Time.timeScale = 1;
+
         logo.SetActive(false);
         playbutton.SetActive(false);
-
+        pausePanel.SetActive(false);
         gameOverPanel.SetActive(false);
         gameReadyPanel.SetActive(true);
+        pausebutton.SetActive(false);
         score.gameObject.SetActive(true);
-        score.text = "0";
+        CurrentScore = 0;
         ResetGame();
     }
     private void ResetGame()
@@ -95,6 +123,7 @@ public class GameManager : MonoBehaviour
     {
         gameState = GameState.Playing;
         gameReadyPanel.SetActive(false);
+        pausebutton.SetActive(true);
     }
     public void GameOver()
     {
@@ -103,6 +132,8 @@ public class GameManager : MonoBehaviour
         StartCoroutine(ShakeCamera());
 
         score.gameObject.SetActive(false);
+        pausePanel.SetActive(false);
+        pausebutton.SetActive(false);
         gameOverPanel.SetActive(true);
         playbutton.SetActive(true);
         gameOverScore.text = currentScore.ToString();
@@ -111,6 +142,38 @@ public class GameManager : MonoBehaviour
             BestScore = currentScore;
         }
         gameOverBestScore.text = BestScore.ToString();
+    }
+    public void PauseGame()
+    {
+        if (gameState != GameState.Playing) return;
+        gameState = GameState.Paused;
+        Time.timeScale = 0;
+
+        pausePanel.SetActive(true);
+        pausebutton.SetActive(false);
+    }
+    public void ResumeGame()
+    {
+        if (gameState != GameState.Paused) return;
+        gameState = GameState.Playing;
+        Time.timeScale = 1;
+
+        pausePanel.SetActive(false);
+        pausebutton.SetActive(true);
+        score.gameObject.SetActive(true);
+    }
+     public void RestartGame()
+    {
+        if (gameState != GameState.Paused) return;
+        gameState = GameState.GetReady;
+        Time.timeScale = 1;
+
+        pausePanel.SetActive(false);
+        gameReadyPanel.SetActive(true);
+        pausebutton.SetActive(false);
+        score.gameObject.SetActive(true);
+        CurrentScore = 0;
+        ResetGame();
     }
     IEnumerator ShakeCamera()
     {
